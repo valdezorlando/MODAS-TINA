@@ -1,438 +1,449 @@
-const productosLocales = [
-  { id: "local-1", nombre: "Vestido Floral Elegante", descripcion: "Ligero y femenino para una ocasión especial.", precio: 45.99, categoria: "vestidos", tag: "Nuevo", img: "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=500&q=80" },
-  { id: "local-2", nombre: "Vestido Largo de Verano", descripcion: "Una silueta fresca para los días de sol.", precio: 52, categoria: "vestidos", tag: "", img: "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=500&q=80" },
-  { id: "local-3", nombre: "Vestido Negro de Fiesta", descripcion: "Un clásico elegante que nunca pasa de moda.", precio: 68.5, categoria: "vestidos", tag: "Top", img: "https://images.unsplash.com/photo-1566174053879-31528523f8ae?w=500&q=80" },
-  { id: "local-4", nombre: "Blusa Seda Champán", descripcion: "Textura suave para elevar tu look.", precio: 28.99, categoria: "blusas", tag: "", img: "https://images.unsplash.com/photo-1564257631407-4deb1f99d992?w=500&q=80" },
-  { id: "local-5", nombre: "Blusa Blanca Clásica", descripcion: "Una prenda esencial y fácil de combinar.", precio: 24.5, categoria: "blusas", tag: "Oferta", img: "img/blusa-blanca.jpg" },
-  { id: "local-6", nombre: "Pantalón Palazzo Negro", descripcion: "Caída fluida y cómoda para todos los días.", precio: 38, categoria: "pantalones", tag: "", img: "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=500&q=80" },
-  { id: "local-7", nombre: "Jeans Ajuste Perfecto", descripcion: "Denim pensado para acompañar tus movimientos.", precio: 42.99, categoria: "pantalones", tag: "Top", img: "img/jeans.jpg" },
-  { id: "local-8", nombre: "Bolso Cuero Elegante", descripcion: "El accesorio que completa tus conjuntos.", precio: 49.99, categoria: "accesorios", tag: "Nuevo", img: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=500&q=80" }
+/* ==========================================================
+   Modas Tina - script.js
+   Menú, carrusel, productos (fetch API), carrito (localStorage)
+   y formulario de contacto (validación + Formspree)
+   ========================================================== */
+
+// ---------- Utilidades ----------
+const $ = (selector, parent = document) => parent.querySelector(selector);
+const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+
+const formatPrice = (value) =>
+  value.toLocaleString("es-AR", { style: "currency", currency: "USD" });
+
+function showToast(text) {
+  const toast = $("#toast");
+  toast.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("show"), 2500);
+}
+
+// ---------- Año del footer ----------
+$("#year").textContent = new Date().getFullYear();
+
+// ---------- Menú móvil ----------
+const btnMenu = $("#btnMenu");
+const nav = $("#nav");
+
+btnMenu.addEventListener("click", () => {
+  const open = nav.classList.toggle("open");
+  btnMenu.setAttribute("aria-expanded", String(open));
+  btnMenu.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
+});
+
+$$("a", nav).forEach((link) =>
+  link.addEventListener("click", () => {
+    nav.classList.remove("open");
+    btnMenu.setAttribute("aria-expanded", "false");
+    btnMenu.setAttribute("aria-label", "Abrir menú");
+  })
+);
+
+// ---------- Carrusel (lookbook) ----------
+(function initCarousel() {
+  const carousel = $("#lookbookCarousel");
+  const slides = $$(".lookbook-slide", carousel);
+  const dotsBox = $(".lookbook-dots", carousel);
+  let current = 0;
+  let timer;
+
+  slides.forEach((_, i) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("aria-label", `Ir a la imagen ${i + 1}`);
+    dot.addEventListener("click", () => { show(i); restart(); });
+    dotsBox.appendChild(dot);
+  });
+  const dots = $$("button", dotsBox);
+
+  function show(index) {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((s, i) => s.classList.toggle("active", i === current));
+    dots.forEach((d, i) => {
+      d.classList.toggle("active", i === current);
+      d.setAttribute("aria-current", i === current ? "true" : "false");
+    });
+  }
+  function restart() {
+    clearInterval(timer);
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      timer = setInterval(() => show(current + 1), 5000);
+    }
+  }
+
+  $(".previous", carousel).addEventListener("click", () => { show(current - 1); restart(); });
+  $(".next", carousel).addEventListener("click", () => { show(current + 1); restart(); });
+  carousel.addEventListener("mouseenter", () => clearInterval(timer));
+  carousel.addEventListener("mouseleave", restart);
+
+  show(0);
+  restart();
+})();
+
+// ---------- Productos (Fetch API) ----------
+// Cada filtro de la tienda se arma con una o más categorías de la API.
+const CATEGORIES = [
+  { api: "womens-dresses", filter: "vestidos", label: "Vestidos", limit: 6 },
+  { api: "tops", filter: "blusas", label: "Blusas", limit: 6 },
+  { api: "womens-shoes", filter: "calzado", label: "Calzado", limit: 6 },
+  { api: "womens-bags", filter: "accesorios", label: "Accesorios", limit: 4 },
+  { api: "womens-jewellery", filter: "accesorios", label: "Accesorios", limit: 4 },
 ];
 
-const grid = document.getElementById("productsGrid");
-const productsStatus = document.getElementById("productsStatus");
-const filters = document.getElementById("filters");
-let productos = [...productosLocales];
-let filtroActivo = "todos";
-const CART_STORAGE_KEY = "modasTina.cart.v1";
-const cartItemsElement = document.getElementById("cartItems");
-const cartCountElement = document.getElementById("cartCount");
-const cartTotalElement = document.getElementById("cartTotal");
-const cartStatusElement = document.getElementById("cartStatus");
-const clearCartButton = document.getElementById("clearCart");
-let carrito = cargarCarrito();
+const grid = $("#productsGrid");
+let products = [];
+let activeFilter = "todos";
 
-function cargarCarrito() {
+async function loadProducts() {
+  grid.setAttribute("aria-busy", "true");
+  showGridMessage("Cargando productos...");
+
   try {
-    const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
-    if (!Array.isArray(saved)) return [];
-    return saved.filter(item => item && typeof item.id === "string" && Number.isInteger(item.cantidad) && item.cantidad > 0 && Number.isFinite(item.precio) && item.precio >= 0 && typeof item.nombre === "string");
+    const results = await Promise.all(
+      CATEGORIES.map(async (cat) => {
+        const response = await fetch(
+          `https://dummyjson.com/products/category/${cat.api}?limit=${cat.limit}`
+        );
+        if (!response.ok) throw new Error(`Error ${response.status}`);
+        const data = await response.json();
+        return data.products.map((p) => ({
+          id: p.id,
+          title: p.title,
+          price: p.price,
+          image: p.thumbnail,
+          filter: cat.filter,
+          label: cat.label,
+        }));
+      })
+    );
+    products = results.flat();
+    renderProducts();
   } catch (error) {
-    console.warn("No se pudo recuperar el carrito guardado:", error);
+    console.error("No se pudieron cargar los productos:", error);
+    showGridMessage("No pudimos cargar los productos. ", true);
+  } finally {
+    grid.setAttribute("aria-busy", "false");
+  }
+}
+
+function showGridMessage(text, withRetry = false) {
+  grid.replaceChildren();
+  const p = document.createElement("p");
+  p.className = "products-msg";
+  p.textContent = text;
+  if (withRetry) {
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "btn btn-outline";
+    retry.textContent = "Reintentar";
+    retry.addEventListener("click", loadProducts);
+    p.appendChild(retry);
+  }
+  grid.appendChild(p);
+}
+
+function renderProducts() {
+  const list = activeFilter === "todos" ? products : products.filter((p) => p.filter === activeFilter);
+  grid.replaceChildren();
+
+  if (list.length === 0) {
+    showGridMessage("No hay productos en esta categoría.");
+    return;
+  }
+
+  list.forEach((product) => {
+    const card = document.createElement("article");
+    card.className = "product-card";
+
+    const imgBox = document.createElement("div");
+    imgBox.className = "product-img";
+    const img = document.createElement("img");
+    img.src = product.image;
+    img.alt = product.title;
+    img.width = 300;
+    img.height = 300;
+    img.loading = "lazy";
+    imgBox.appendChild(img);
+
+    const info = document.createElement("div");
+    info.className = "product-info";
+
+    const category = document.createElement("p");
+    category.className = "product-category";
+    category.textContent = product.label;
+
+    const title = document.createElement("h3");
+    title.textContent = product.title;
+
+    const price = document.createElement("p");
+    price.className = "product-price";
+    price.textContent = formatPrice(product.price);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-primary";
+    button.textContent = "Agregar al carrito";
+    button.setAttribute("aria-label", `Agregar ${product.title} al carrito`);
+    button.addEventListener("click", () => addToCart(product));
+
+    info.append(category, title, price, button);
+    card.append(imgBox, info);
+    grid.appendChild(card);
+  });
+}
+
+// Filtros
+$$(".filter-btn").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    activeFilter = btn.dataset.filter;
+    $$(".filter-btn").forEach((b) => {
+      const isActive = b === btn;
+      b.classList.toggle("active", isActive);
+      b.setAttribute("aria-pressed", String(isActive));
+    });
+    renderProducts();
+  })
+);
+
+// ---------- Carrito (localStorage) ----------
+const STORAGE_KEY = "modasTinaCarrito";
+let cart = loadCart();
+
+function loadCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
     return [];
   }
 }
 
-function guardarCarrito() {
+function saveCart() {
   try {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(carrito));
-    return true;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
   } catch (error) {
     console.error("No se pudo guardar el carrito:", error);
-    cartStatusElement.textContent = "No se pudo guardar el carrito en este navegador.";
-    return false;
   }
 }
 
-function formatoPrecio(valor) {
-  return new Intl.NumberFormat("es-AR", { style: "currency", currency: "USD" }).format(valor);
+function addToCart(product) {
+  const existing = cart.find((item) => item.id === product.id);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cart.push({ id: product.id, title: product.title, price: product.price, image: product.image, qty: 1 });
+  }
+  updateCart();
+  showToast(`"${product.title}" se agregó al carrito`);
 }
 
-function renderizarCarrito() {
-  cartItemsElement.replaceChildren();
-  const unidades = carrito.reduce((total, item) => total + item.cantidad, 0);
-  const total = carrito.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
-  cartCountElement.textContent = unidades === 1 ? "1 producto" : `${unidades} productos`;
-  cartTotalElement.textContent = formatoPrecio(total);
-  clearCartButton.disabled = carrito.length === 0;
+function changeQty(id, delta) {
+  const item = cart.find((i) => i.id === id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) cart = cart.filter((i) => i.id !== id);
+  updateCart();
+}
 
-  if (carrito.length === 0) {
+function removeFromCart(id) {
+  cart = cart.filter((i) => i.id !== id);
+  updateCart();
+}
+
+function clearCart() {
+  cart = [];
+  updateCart();
+}
+
+function updateCart() {
+  saveCart();
+  renderCart();
+}
+
+const cartPanel = $("#cartPanel");
+const cartItems = $("#cartItems");
+const btnCart = $("#btnCart");
+const overlay = $("#overlay");
+
+function renderCart() {
+  const totalQty = cart.reduce((sum, i) => sum + i.qty, 0);
+  const totalPrice = cart.reduce((sum, i) => sum + i.qty * i.price, 0);
+
+  $("#cartCount").textContent = totalQty;
+  btnCart.setAttribute("aria-label", `Abrir carrito, ${totalQty} ${totalQty === 1 ? "producto" : "productos"}`);
+  $("#cartTotal").textContent = formatPrice(totalPrice);
+
+  cartItems.replaceChildren();
+
+  if (cart.length === 0) {
     const empty = document.createElement("p");
     empty.className = "cart-empty";
-    empty.textContent = "Todavía no agregaste productos.";
-    cartItemsElement.appendChild(empty);
+    empty.textContent = "Tu carrito está vacío. Agregá productos para empezar.";
+    cartItems.appendChild(empty);
     return;
   }
 
-  carrito.forEach(item => {
-    const row = document.createElement("div");
+  cart.forEach((item) => {
+    const row = document.createElement("article");
     row.className = "cart-item";
+
+    const img = document.createElement("img");
+    img.src = item.image;
+    img.alt = item.title;
+
     const details = document.createElement("div");
-    details.className = "cart-item-details";
-    const name = document.createElement("strong");
-    name.textContent = item.nombre;
-    const price = document.createElement("span");
-    price.textContent = `${formatoPrecio(item.precio)} c/u`;
-    details.append(name, price);
+    const name = document.createElement("h3");
+    name.textContent = item.title;
+    const unit = document.createElement("p");
+    unit.className = "unit";
+    unit.textContent = `${formatPrice(item.price)} c/u`;
 
-    const controls = document.createElement("div");
-    controls.className = "cart-item-controls";
-    const decrease = document.createElement("button");
-    decrease.type = "button";
-    decrease.className = "quantity-btn";
-    decrease.dataset.cartAction = "decrease";
-    decrease.dataset.productId = item.id;
-    decrease.setAttribute("aria-label", `Quitar una unidad de ${item.nombre}`);
-    decrease.textContent = "−";
+    const qty = document.createElement("div");
+    qty.className = "qty";
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.textContent = "−";
+    minus.setAttribute("aria-label", `Quitar una unidad de ${item.title}`);
+    minus.addEventListener("click", () => changeQty(item.id, -1));
+    const count = document.createElement("span");
+    count.textContent = item.qty;
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.textContent = "+";
+    plus.setAttribute("aria-label", `Agregar una unidad de ${item.title}`);
+    plus.addEventListener("click", () => changeQty(item.id, 1));
+    qty.append(minus, count, plus);
+    details.append(name, unit, qty);
 
-    const quantity = document.createElement("span");
-    quantity.textContent = String(item.cantidad);
-    quantity.setAttribute("aria-label", "Cantidad");
-
-    const increase = document.createElement("button");
-    increase.type = "button";
-    increase.className = "quantity-btn";
-    increase.dataset.cartAction = "increase";
-    increase.dataset.productId = item.id;
-    increase.setAttribute("aria-label", `Agregar una unidad de ${item.nombre}`);
-    increase.textContent = "+";
-
+    const side = document.createElement("div");
+    side.className = "cart-item-side";
+    const subtotal = document.createElement("strong");
+    subtotal.textContent = formatPrice(item.price * item.qty);
     const remove = document.createElement("button");
     remove.type = "button";
-    remove.className = "remove-item";
-    remove.dataset.cartAction = "remove";
-    remove.dataset.productId = item.id;
-    remove.setAttribute("aria-label", `Eliminar ${item.nombre} del carrito`);
+    remove.className = "remove";
     remove.textContent = "Eliminar";
+    remove.setAttribute("aria-label", `Eliminar ${item.title} del carrito`);
+    remove.addEventListener("click", () => removeFromCart(item.id));
+    side.append(subtotal, remove);
 
-    controls.append(decrease, quantity, increase, remove);
-    row.append(details, controls);
-    cartItemsElement.appendChild(row);
+    row.append(img, details, side);
+    cartItems.appendChild(row);
   });
 }
 
-function agregarAlCarrito(producto) {
-  const existing = carrito.find(item => item.id === producto.id);
-  if (existing) existing.cantidad += 1;
-  else carrito.push({ id: producto.id, nombre: producto.nombre, precio: producto.precio, cantidad: 1 });
-  guardarCarrito();
-  renderizarCarrito();
-  cartStatusElement.textContent = `${producto.nombre} agregado al carrito.`;
+function openCart() {
+  cartPanel.classList.add("open");
+  cartPanel.setAttribute("aria-hidden", "false");
+  overlay.hidden = false;
+  btnCart.setAttribute("aria-expanded", "true");
+  $("#cartClose").focus();
 }
 
-cartItemsElement.addEventListener("click", event => {
-  const button = event.target.closest("button[data-cart-action]");
-  if (!button) return;
-  const item = carrito.find(product => product.id === button.dataset.productId);
-  if (!item) return;
-
-  if (button.dataset.cartAction === "increase") item.cantidad += 1;
-  if (button.dataset.cartAction === "decrease") item.cantidad -= 1;
-  if (button.dataset.cartAction === "remove" || item.cantidad <= 0) {
-    carrito = carrito.filter(product => product.id !== item.id);
-  }
-  guardarCarrito();
-  renderizarCarrito();
-  cartStatusElement.textContent = "Carrito actualizado.";
-});
-
-clearCartButton.addEventListener("click", () => {
-  carrito = [];
-  guardarCarrito();
-  renderizarCarrito();
-  cartStatusElement.textContent = "Se vació el carrito.";
-});
-
-renderizarCarrito();
-
-const categoriasAPI = {
-  "womens-dresses": "vestidos",
-  tops: "blusas",
-  "womens-bags": "accesorios",
-  "womens-shoes": "accesorios",
-  "womens-jewellery": "accesorios",
-  "womens-watches": "accesorios"
-};
-
-function crearTarjetaProducto(producto) {
-  const card = document.createElement("article");
-  card.className = "product-card";
-
-  const imageContainer = document.createElement("div");
-  imageContainer.className = "product-image";
-
-  if (producto.tag) {
-    const tag = document.createElement("span");
-    tag.className = "tag";
-    tag.textContent = producto.tag;
-    imageContainer.appendChild(tag);
-  }
-
-  const image = document.createElement("img");
-  image.src = producto.img;
-  image.alt = producto.nombre;
-  image.loading = "lazy";
-  image.addEventListener("error", () => {
-    image.src = "img/logo.png";
-    image.alt = `Imagen no disponible: ${producto.nombre}`;
-    image.classList.add("image-fallback");
-  }, { once: true });
-  imageContainer.appendChild(image);
-
-  const content = document.createElement("div");
-  content.className = "product-content";
-
-  const category = document.createElement("span");
-  category.className = "product-category";
-  category.textContent = producto.categoria;
-
-  const title = document.createElement("h3");
-  title.textContent = producto.nombre;
-
-  const description = document.createElement("p");
-  description.textContent = producto.descripcion;
-
-  const price = document.createElement("span");
-  price.className = "price";
-  price.textContent = new Intl.NumberFormat("es-AR", {
-    style: "currency",
-    currency: "USD"
-  }).format(producto.precio);
-
-  const buyButton = document.createElement("button");
-  buyButton.className = "buy-btn";
-  buyButton.type = "button";
-  buyButton.textContent = "Comprar";
-  buyButton.disabled = false;
-  buyButton.addEventListener("click", () => agregarAlCarrito(producto));
-
-  content.append(category, title, description, price, buyButton);
-  card.append(imageContainer, content);
-  return card;
+function closeCart() {
+  cartPanel.classList.remove("open");
+  cartPanel.setAttribute("aria-hidden", "true");
+  overlay.hidden = true;
+  btnCart.setAttribute("aria-expanded", "false");
+  btnCart.focus();
 }
 
-function mostrarProductos(filtro = filtroActivo) {
-  grid.replaceChildren();
-  const visibles = productos.filter(producto =>
-    filtro === "todos" || producto.categoria === filtro
-  );
+btnCart.addEventListener("click", openCart);
+$("#cartClose").addEventListener("click", closeCart);
+overlay.addEventListener("click", closeCart);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && cartPanel.classList.contains("open")) closeCart();
+});
 
-  if (visibles.length === 0) {
-    const emptyMessage = document.createElement("p");
-    emptyMessage.className = "form-status";
-    emptyMessage.textContent = "No hay productos disponibles en esta categoría.";
-    grid.appendChild(emptyMessage);
+$("#btnClear").addEventListener("click", () => {
+  clearCart();
+  $("#cartMessage").textContent = "";
+});
+
+$("#btnCheckout").addEventListener("click", () => {
+  const message = $("#cartMessage");
+  if (cart.length === 0) {
+    message.textContent = "Agregá al menos un producto para finalizar la compra.";
     return;
   }
+  const total = formatPrice(cart.reduce((sum, i) => sum + i.qty * i.price, 0));
+  clearCart();
+  message.textContent = `¡Gracias por tu compra! Total: ${total} (simulación, no se realizó ningún cobro).`;
+});
 
-  visibles.forEach(producto => grid.appendChild(crearTarjetaProducto(producto)));
+// ---------- Formulario de contacto ----------
+const form = $("#contactForm");
+const status = $("#formStatus");
+const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function setError(input, message) {
+  const error = $(`#error-${input.id}`);
+  error.textContent = message;
+  input.classList.toggle("invalid", Boolean(message));
+  input.setAttribute("aria-invalid", message ? "true" : "false");
+  return !message;
 }
 
-function actualizarEstadoCatalogo(mensaje, tipo = "") {
-  productsStatus.textContent = mensaje;
-  productsStatus.className = `catalog-status ${tipo}`.trim();
-}
-
-async function cargarProductosAPI() {
-  actualizarEstadoCatalogo("Cargando productos de la API...");
-  try {
-    const response = await fetch("https://dummyjson.com/products?limit=194");
-    if (!response.ok) {
-      throw new Error(`La API respondió con estado ${response.status}`);
-    }
-
-    const data = await response.json();
-    if (!Array.isArray(data.products)) {
-      throw new Error("La respuesta de la API no contiene una lista de productos.");
-    }
-
-    const productosAPI = data.products
-      .filter(producto => Object.hasOwn(categoriasAPI, producto.category))
-      .map(producto => ({
-        id: `api-${producto.id}`,
-        nombre: producto.title,
-        descripcion: producto.description,
-        precio: Number(producto.price),
-        categoria: categoriasAPI[producto.category],
-        tag: producto.rating >= 4.8 ? "Destacado" : "",
-        img: producto.thumbnail
-      }))
-      .filter(producto =>
-        producto.nombre &&
-        producto.img &&
-        Number.isFinite(producto.precio) &&
-        producto.precio > 0
-      );
-
-    if (productosAPI.length === 0) {
-      throw new Error("La API no devolvió productos de las categorías seleccionadas.");
-    }
-
-    productos = [
-      ...productosAPI,
-      ...productosLocales.filter(producto => producto.categoria === "pantalones")
-    ];
-    mostrarProductos();
-    actualizarEstadoCatalogo(
-      `Catálogo de demostración: ${productos.length} productos obtenidos desde DummyJSON. Precios de referencia en USD; no representan precios ni stock reales de Modas Tina.`,
-      "info"
-    );
-  } catch (error) {
-    console.error("No se pudo cargar el catálogo desde la API:", error);
-    productos = [...productosLocales];
-    mostrarProductos();
-    actualizarEstadoCatalogo(
-      "No se pudo conectar con la API. Se muestra el catálogo local de respaldo.",
-      "warning"
-    );
+function validateField(input) {
+  const value = input.value.trim();
+  if (input.id === "nombre") {
+    if (value.length < 2) return setError(input, "Escribí tu nombre (mínimo 2 letras).");
   }
+  if (input.id === "correo") {
+    if (!value) return setError(input, "Escribí tu correo electrónico.");
+    if (!emailRegex.test(value)) return setError(input, "El correo no tiene un formato válido.");
+  }
+  if (input.id === "mensaje") {
+    if (value.length < 10) return setError(input, "El mensaje debe tener al menos 10 caracteres.");
+  }
+  return setError(input, "");
 }
 
-filters.addEventListener("click", event => {
-  const button = event.target.closest(".filter-btn");
-  if (!button) return;
-
-  filters.querySelectorAll(".filter-btn").forEach(item => {
-    item.classList.remove("active");
-    item.setAttribute("aria-pressed", "false");
-  });
-
-  button.classList.add("active");
-  button.setAttribute("aria-pressed", "true");
-  filtroActivo = button.dataset.filter;
-  mostrarProductos(filtroActivo);
-});
-
-cargarProductosAPI();
-
-const menu = document.getElementById("btnMenu");
-const nav = document.getElementById("nav");
-
-menu.addEventListener("click", () => {
-  const open = nav.classList.toggle("open");
-  menu.setAttribute("aria-expanded", String(open));
-  menu.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-});
-
-nav.querySelectorAll("a").forEach(link => {
-  link.addEventListener("click", () => {
-    nav.classList.remove("open");
-    menu.setAttribute("aria-expanded", "false");
-    menu.setAttribute("aria-label", "Abrir menú");
+const fields = [$("#nombre"), $("#correo"), $("#mensaje")];
+fields.forEach((field) => {
+  field.addEventListener("blur", () => validateField(field));
+  field.addEventListener("input", () => {
+    if (field.classList.contains("invalid")) validateField(field);
   });
 });
 
-const carousel = document.getElementById("lookbookCarousel");
-const slides = [...carousel.querySelectorAll(".lookbook-slide")];
-const dots = carousel.querySelector(".lookbook-dots");
-let activeSlide = 0;
-let carouselTimer;
-
-slides.forEach((slide, index) => {
-  const dot = document.createElement("button");
-  dot.className = "lookbook-dot";
-  dot.type = "button";
-  dot.setAttribute("aria-label", `Mostrar imagen ${index + 1}`);
-  dot.addEventListener("click", () => {
-    showSlide(index);
-    restartCarousel();
-  });
-  dots.appendChild(dot);
-});
-
-const dotButtons = [...dots.children];
-
-function showSlide(index) {
-  slides[activeSlide].classList.remove("active");
-  dotButtons[activeSlide].classList.remove("active");
-  activeSlide = index;
-  slides[activeSlide].classList.add("active");
-  dotButtons[activeSlide].classList.add("active");
-}
-
-function startCarousel() {
-  clearInterval(carouselTimer);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  carouselTimer = setInterval(() => {
-    showSlide((activeSlide + 1) % slides.length);
-  }, 4500);
-}
-
-function restartCarousel() {
-  clearInterval(carouselTimer);
-  startCarousel();
-}
-
-carousel.querySelector(".previous").addEventListener("click", () => {
-  showSlide((activeSlide - 1 + slides.length) % slides.length);
-  restartCarousel();
-});
-
-carousel.querySelector(".next").addEventListener("click", () => {
-  showSlide((activeSlide + 1) % slides.length);
-  restartCarousel();
-});
-
-carousel.addEventListener("mouseenter", () => clearInterval(carouselTimer));
-carousel.addEventListener("mouseleave", startCarousel);
-showSlide(0);
-startCarousel();
-
-const form = document.getElementById("contactForm");
-const status = document.getElementById("formStatus");
-
-function setError(field, message) {
-  field.classList.toggle("input-error", Boolean(message));
-  document.getElementById(`error-${field.id}`).textContent = message;
-}
-
-function validarFormulario() {
-  const nombre = form.nombre.value.trim();
-  const correo = form.email.value.trim();
-  const mensaje = form.mensaje.value.trim();
-  const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
-
-  setError(form.nombre, nombre ? "" : "Ingresá tu nombre.");
-  setError(form.email, emailValido ? "" : "Ingresá un correo válido.");
-  setError(form.mensaje, mensaje.length >= 10 ? "" : "Escribí al menos 10 caracteres.");
-
-  return Boolean(nombre && emailValido && mensaje.length >= 10);
-}
-
-form.addEventListener("submit", async event => {
+form.addEventListener("submit", async (event) => {
   event.preventDefault();
   status.className = "form-status";
+  status.textContent = "";
 
-  if (!validarFormulario()) {
-    status.textContent = "Revisá los campos marcados.";
-    status.classList.add("error");
+  const results = fields.map(validateField);
+  if (results.includes(false)) {
+    status.classList.add("fail");
+    status.textContent = "Revisá los campos marcados antes de enviar.";
+    fields.find((f) => f.classList.contains("invalid")).focus();
     return;
   }
 
-  const button = form.querySelector('button[type="submit"]');
-  button.disabled = true;
-  button.textContent = "Enviando...";
+  const submitBtn = $("button[type='submit']", form);
+  submitBtn.disabled = true;
+  status.textContent = "Enviando...";
 
   try {
     const response = await fetch(form.action, {
       method: "POST",
       body: new FormData(form),
-      headers: { Accept: "application/json" }
+      headers: { Accept: "application/json" },
     });
-
-    if (!response.ok) throw new Error("No se pudo enviar el formulario.");
-
+    if (!response.ok) throw new Error(`Error ${response.status}`);
     form.reset();
-    status.textContent = "¡Gracias! Tu mensaje fue enviado correctamente.";
-    status.classList.add("success");
+    status.classList.add("ok");
+    status.textContent = "¡Mensaje enviado! Te vamos a responder pronto.";
   } catch (error) {
     console.error("Error al enviar el formulario:", error);
-    status.textContent = "No se pudo enviar el mensaje. Intentá nuevamente.";
-    status.classList.add("error");
+    status.classList.add("fail");
+    status.textContent = "No pudimos enviar el mensaje. Probá de nuevo en unos minutos.";
   } finally {
-    button.disabled = false;
-    button.textContent = "Enviar mensaje";
+    submitBtn.disabled = false;
   }
 });
 
-document.getElementById("year").textContent = new Date().getFullYear();
+// ---------- Inicio ----------
+renderCart();
+loadProducts();
