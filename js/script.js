@@ -8,8 +8,9 @@
 const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 
+// Pesos argentinos: separador de miles con punto y sin símbolo de moneda.
 const formatPrice = (value) =>
-  Math.round(value).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+  new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0, useGrouping: true }).format(Math.round(value));
 
 function showToast(text) {
   const toast = $("#toast");
@@ -110,7 +111,8 @@ async function loadProducts() {
         return data.products.map((p) => ({
           id: p.id,
           title: p.title,
-          price: Math.round(p.price * 1000 / 1000) * 1000,
+          // Precio demostrativo en pesos: se redondea a miles y se muestra sin $ ni siglas.
+          price: Math.round(p.price) * 1000,
           image: p.thumbnail,
           filter: cat.filter,
           label: cat.label,
