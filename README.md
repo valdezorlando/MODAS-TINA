@@ -28,7 +28,7 @@ Documentación: https://dummyjson.com/docs/products
 
 ## Ejecutar el proyecto
 
-Abrí `index.html` en un navegador o visitá la versión publicada en GitHub Pages. Para que `fetch()` funcione correctamente, se recomienda abrir el proyecto mediante un servidor local o desde GitHub Pages, no directamente con el protocolo `file://`.
+Abrí el proyecto mediante un servidor local o desde una publicación web. Para que `fetch()` funcione correctamente, no abras `index.html` directamente con el protocolo `file://`.
 
 ## Configurar el formulario
 
@@ -44,6 +44,15 @@ MODAS-TINA/
 └── index.html
 ```
 
+## Control de calidad antes de la entrega
+
+- [ ] Abrir el sitio mediante servidor local y revisar escritorio y celular.
+- [ ] Confirmar que el catálogo carga desde DummyJSON y que aparece el mensaje de respaldo si la API falla.
+- [ ] Probar cada filtro y comprobar que las imágenes cargan; si una imagen falla, se muestra el logo como respaldo.
+- [ ] Agregar un producto, cambiar cantidades, eliminarlo, vaciar el carrito y recargar la página para comprobar LocalStorage.
+- [ ] Enviar un mensaje de prueba y confirmar su recepción desde el panel de Formspree.
+- [ ] Revisar la consola del navegador y corregir errores antes de entregar.
+
 ## Pendiente antes de la entrega
 
 - Reemplazar los datos de contacto de ejemplo por los datos autorizados de la tienda.
@@ -52,3 +61,8 @@ MODAS-TINA/
 - Definir si se requiere un proceso real de pedidos y pagos; actualmente el carrito es demostrativo y no procesa compras.
 - Probar el formulario y la experiencia en celular y escritorio.
 - Verificar todos los criterios de la consigna de entrega en el aula virtual.
+
+
+## Descargar la versión de trabajo
+
+La rama `finalizacion-ecommerce` contiene los cambios en revisión. Se puede descargar como ZIP desde GitHub: `https://github.com/valdezorlando/MODAS-TINA/archive/refs/heads/finalizacion-ecommerce.zip`. Esta rama todavía no está integrada en `main` ni publicada como versión definitiva.
