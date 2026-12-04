@@ -10,6 +10,9 @@ Sitio web estático de una tienda de moda femenina desarrollado como proyecto in
 - Procesamiento de respuestas JSON y renderizado de productos en el DOM.
 - Filtros por categoría.
 - Catálogo local de respaldo cuando la API no está disponible.
+- Carrito de demostración: agregar productos, aumentar/disminuir cantidades, quitar productos y vaciar el carrito.
+- Persistencia del carrito con LocalStorage y validación básica de los datos recuperados.
+- Cálculo automático de unidades y total.
 - Estados de carga y error anunciados con `aria-live`.
 - Carrusel de imágenes con controles y respeto por la preferencia de movimiento reducido.
 - Formulario de contacto con validación y envío asíncrono mediante Formspree.
@@ -45,6 +48,7 @@ MODAS-TINA/
 
 - Reemplazar los datos de contacto de ejemplo por los datos autorizados de la tienda.
 - Reemplazar o configurar los enlaces reales de redes sociales.
-- Implementar y probar el flujo de carrito/compra si está incluido en la consigna final.
+- Probar el carrito y su persistencia en distintos navegadores/dispositivos.
+- Definir si se requiere un proceso real de pedidos y pagos; actualmente el carrito es demostrativo y no procesa compras.
 - Probar el formulario y la experiencia en celular y escritorio.
 - Verificar todos los criterios de la consigna de entrega en el aula virtual.
