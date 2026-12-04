@@ -17,9 +17,15 @@ Mostrar un catálogo de productos obtenidos desde una API REST, permitir agregar
 - Mapa integrado mediante `iframe`, carrusel de imágenes y Google Fonts.
 - Accesibilidad (atributos `alt`, `aria-*`, enlace "Saltar al contenido", navegación por teclado) y SEO básico (metaetiquetas).
 
+## Sitio publicado
+
+La tienda está publicada y disponible en **GitHub Pages**:
+
+https://valdezorlando.github.io/MODAS-TINA/
+
 ## Cómo ejecutarlo
 
-Abrí `index.html` en el navegador, o visitá la versión publicada en GitHub Pages: _(pegá acá tu URL)_.
+Abrí `index.html` en el navegador para ejecutarlo localmente, o visitá el [sitio publicado en GitHub Pages](https://valdezorlando.github.io/MODAS-TINA/).
 
 ## Formulario
 
