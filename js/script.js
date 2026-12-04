@@ -134,8 +134,10 @@ async function cargarProductosAPI() {
       throw new Error("La API no devolvió productos de las categorías seleccionadas.");
     }
 
-    productos = productosAPI;
-    catalogoEsDemo = true;
+    productos = [
+      ...productosAPI,
+      ...productosLocales.filter(producto => producto.categoria === "pantalones")
+    ];
     mostrarProductos();
     actualizarEstadoCatalogo(
       `Catálogo de demostración: ${productos.length} productos obtenidos desde DummyJSON. Precios de referencia en USD; no representan precios ni stock reales de Modas Tina.`,
@@ -144,7 +146,6 @@ async function cargarProductosAPI() {
   } catch (error) {
     console.error("No se pudo cargar el catálogo desde la API:", error);
     productos = [...productosLocales];
-    catalogoEsDemo = false;
     mostrarProductos();
     actualizarEstadoCatalogo(
       "No se pudo conectar con la API. Se muestra el catálogo local de respaldo.",
