@@ -1,23 +1,35 @@
 # MODAS TINA
 
-Sitio web estático de una tienda de moda femenina creado para la pre-entrega de Front-End JS.
+Sitio web estático de una tienda de moda femenina desarrollado como proyecto integrador de Front-End JS.
 
-## Contenido
+## Funcionalidades implementadas
 
-- Estructura HTML semántica y navegación interna.
-- Catálogo de productos con filtros, generado con JavaScript.
-- Sección de reseñas con CSS Grid.
+- Estructura HTML semántica y navegación interna accesible.
 - Diseño adaptable con Flexbox, Grid y media queries.
-- Formulario de contacto preparado para Formspree.
-- Mapa integrado mediante iframe.
+- Catálogo dinámico que consume la API REST pública de DummyJSON mediante `fetch()`.
+- Procesamiento de respuestas JSON y renderizado de productos en el DOM.
+- Filtros por categoría.
+- Catálogo local de respaldo cuando la API no está disponible.
+- Estados de carga y error anunciados con `aria-live`.
+- Carrusel de imágenes con controles y respeto por la preferencia de movimiento reducido.
+- Formulario de contacto con validación y envío asíncrono mediante Formspree.
+- Metadatos básicos para SEO y Open Graph.
+
+## API utilizada
+
+Se consulta `https://dummyjson.com/products?limit=194` para obtener datos de demostración. Se seleccionan categorías de indumentaria y accesorios femeninos y se transforman los datos JSON en tarjetas HTML.
+
+**Importante:** DummyJSON es una API de prueba. Los productos, imágenes y precios que devuelve son demostrativos; no representan el catálogo, stock ni precios reales de Modas Tina. Los importes se muestran en USD porque así los entrega la API.
+
+Documentación: https://dummyjson.com/docs/products
 
 ## Ejecutar el proyecto
 
-Abrí `index.html` en un navegador o visitá la versión publicada en GitHub Pages.
+Abrí `index.html` en un navegador o visitá la versión publicada en GitHub Pages. Para que `fetch()` funcione correctamente, se recomienda abrir el proyecto mediante un servidor local o desde GitHub Pages, no directamente con el protocolo `file://`.
 
 ## Configurar el formulario
 
-Creá un formulario en [Formspree](https://formspree.io/) y reemplazá `TU_FORM_ID` en la propiedad `action` del formulario de `index.html` por el ID que entregue Formspree. El sitio ya valida nombre, correo y mensaje, y muestra el resultado del envío.
+El formulario utiliza Formspree. Verificá en el panel de Formspree que el identificador configurado en `index.html` pertenezca al formulario correcto y que esté habilitado para recibir mensajes.
 
 ## Estructura
 
@@ -28,3 +40,11 @@ MODAS-TINA/
 ├── js/script.js
 └── index.html
 ```
+
+## Pendiente antes de la entrega
+
+- Reemplazar los datos de contacto de ejemplo por los datos autorizados de la tienda.
+- Reemplazar o configurar los enlaces reales de redes sociales.
+- Implementar y probar el flujo de carrito/compra si está incluido en la consigna final.
+- Probar el formulario y la experiencia en celular y escritorio.
+- Verificar todos los criterios de la consigna de entrega en el aula virtual.
