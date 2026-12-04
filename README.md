@@ -1,30 +1,37 @@
 # MODAS TINA
 
-Sitio web estático de una tienda de moda femenina creado para la pre-entrega de Front-End JS.
+Sitio web de e-commerce de una tienda de moda femenina, creado como proyecto final del curso Front-End JS (Talento Tech).
+
+## Propósito
+
+Mostrar un catálogo de productos obtenidos desde una API REST, permitir agregarlos a un carrito de compras (que se guarda en el navegador) y ofrecer un formulario de contacto.
 
 ## Contenido
 
-- Estructura HTML semántica y navegación interna.
-- Catálogo de productos con filtros, generado con JavaScript.
+- HTML semántico (`header`, `nav`, `main`, `section`, `footer`) con lista de navegación interna.
+- Catálogo de productos con filtros, cargado con `fetch` desde [DummyJSON](https://dummyjson.com/) y mostrado en cards con Flexbox.
+- Carrito de compras: agregar, cambiar cantidades, eliminar, total dinámico, contador y persistencia con `localStorage`. La compra es una simulación.
 - Sección de reseñas con CSS Grid.
-- Diseño adaptable con Flexbox, Grid y media queries.
-- Formulario de contacto preparado para Formspree.
-- Mapa integrado mediante iframe.
+- Diseño responsivo con Flexbox, Grid y media queries.
+- Formulario de contacto con validación en JavaScript, enviado con [Formspree](https://formspree.io/).
+- Mapa integrado mediante `iframe`, carrusel de imágenes y Google Fonts.
+- Accesibilidad (atributos `alt`, `aria-*`, enlace "Saltar al contenido", navegación por teclado) y SEO básico (metaetiquetas).
 
-## Ejecutar el proyecto
+## Cómo ejecutarlo
 
-Abrí `index.html` en un navegador o visitá la versión publicada en GitHub Pages.
+Abrí `index.html` en el navegador, o visitá la versión publicada en GitHub Pages: _(pegá acá tu URL)_.
 
-## Configurar el formulario
+## Formulario
 
-Creá un formulario en [Formspree](https://formspree.io/) y reemplazá `TU_FORM_ID` en la propiedad `action` del formulario de `index.html` por el ID que entregue Formspree. El sitio ya valida nombre, correo y mensaje, y muestra el resultado del envío.
+El formulario usa el endpoint de Formspree configurado en el atributo `action` de `index.html`. Para usar otro, reemplazá el ID final de la URL por el de tu propio formulario.
 
 ## Estructura
 
 ```text
 MODAS-TINA/
 ├── css/styles.css
-├── img/
+├── img/logo.png
 ├── js/script.js
-└── index.html
+├── index.html
+└── README.md
 ```
