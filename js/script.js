@@ -9,7 +9,7 @@ const $ = (selector, parent = document) => parent.querySelector(selector);
 const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
 
 const formatPrice = (value) =>
-  value.toLocaleString("es-AR", { style: "currency", currency: "USD" });
+  Math.round(value).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
 function showToast(text) {
   const toast = $("#toast");
@@ -110,7 +110,7 @@ async function loadProducts() {
         return data.products.map((p) => ({
           id: p.id,
           title: p.title,
-          price: p.price,
+          price: Math.round(p.price * 1000 / 1000) * 1000,
           image: p.thumbnail,
           filter: cat.filter,
           label: cat.label,
