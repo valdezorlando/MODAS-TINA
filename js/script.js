@@ -172,6 +172,11 @@ function crearTarjetaProducto(producto) {
   image.src = producto.img;
   image.alt = producto.nombre;
   image.loading = "lazy";
+  image.addEventListener("error", () => {
+    image.src = "img/logo.png";
+    image.alt = `Imagen no disponible: ${producto.nombre}`;
+    image.classList.add("image-fallback");
+  }, { once: true });
   imageContainer.appendChild(image);
 
   const content = document.createElement("div");
