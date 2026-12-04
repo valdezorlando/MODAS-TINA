@@ -14,7 +14,136 @@ const productsStatus = document.getElementById("productsStatus");
 const filters = document.getElementById("filters");
 let productos = [...productosLocales];
 let filtroActivo = "todos";
-let catalogoEsDemo = false;
+const CART_STORAGE_KEY = "modasTina.cart.v1";
+const cartItemsElement = document.getElementById("cartItems");
+const cartCountElement = document.getElementById("cartCount");
+const cartTotalElement = document.getElementById("cartTotal");
+const cartStatusElement = document.getElementById("cartStatus");
+const clearCartButton = document.getElementById("clearCart");
+let carrito = cargarCarrito();
+
+function cargarCarrito() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(item => item && typeof item.id === "string" && Number.isInteger(item.cantidad) && item.cantidad > 0 && Number.isFinite(item.precio) && item.precio >= 0 && typeof item.nombre === "string");
+  } catch (error) {
+    console.warn("No se pudo recuperar el carrito guardado:", error);
+    return [];
+  }
+}
+
+function guardarCarrito() {
+  try {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(carrito));
+    return true;
+  } catch (error) {
+    console.error("No se pudo guardar el carrito:", error);
+    cartStatusElement.textContent = "No se pudo guardar el carrito en este navegador.";
+    return false;
+  }
+}
+
+function formatoPrecio(valor) {
+  return new Intl.NumberFormat("es-AR", { style: "currency", currency: "USD" }).format(valor);
+}
+
+function renderizarCarrito() {
+  cartItemsElement.replaceChildren();
+  const unidades = carrito.reduce((total, item) => total + item.cantidad, 0);
+  const total = carrito.reduce((sum, item) => sum + item.precio * item.cantidad, 0);
+  cartCountElement.textContent = unidades === 1 ? "1 producto" : `${unidades} productos`;
+  cartTotalElement.textContent = formatoPrecio(total);
+  clearCartButton.disabled = carrito.length === 0;
+
+  if (carrito.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "cart-empty";
+    empty.textContent = "Todavía no agregaste productos.";
+    cartItemsElement.appendChild(empty);
+    return;
+  }
+
+  carrito.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "cart-item";
+    const details = document.createElement("div");
+    details.className = "cart-item-details";
+    const name = document.createElement("strong");
+    name.textContent = item.nombre;
+    const price = document.createElement("span");
+    price.textContent = `${formatoPrecio(item.precio)} c/u`;
+    details.append(name, price);
+
+    const controls = document.createElement("div");
+    controls.className = "cart-item-controls";
+    const decrease = document.createElement("button");
+    decrease.type = "button";
+    decrease.className = "quantity-btn";
+    decrease.dataset.cartAction = "decrease";
+    decrease.dataset.productId = item.id;
+    decrease.setAttribute("aria-label", `Quitar una unidad de ${item.nombre}`);
+    decrease.textContent = "−";
+
+    const quantity = document.createElement("span");
+    quantity.textContent = String(item.cantidad);
+    quantity.setAttribute("aria-label", "Cantidad");
+
+    const increase = document.createElement("button");
+    increase.type = "button";
+    increase.className = "quantity-btn";
+    increase.dataset.cartAction = "increase";
+    increase.dataset.productId = item.id;
+    increase.setAttribute("aria-label", `Agregar una unidad de ${item.nombre}`);
+    increase.textContent = "+";
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-item";
+    remove.dataset.cartAction = "remove";
+    remove.dataset.productId = item.id;
+    remove.setAttribute("aria-label", `Eliminar ${item.nombre} del carrito`);
+    remove.textContent = "Eliminar";
+
+    controls.append(decrease, quantity, increase, remove);
+    row.append(details, controls);
+    cartItemsElement.appendChild(row);
+  });
+}
+
+function agregarAlCarrito(producto) {
+  const existing = carrito.find(item => item.id === producto.id);
+  if (existing) existing.cantidad += 1;
+  else carrito.push({ id: producto.id, nombre: producto.nombre, precio: producto.precio, cantidad: 1 });
+  guardarCarrito();
+  renderizarCarrito();
+  cartStatusElement.textContent = `${producto.nombre} agregado al carrito.`;
+}
+
+cartItemsElement.addEventListener("click", event => {
+  const button = event.target.closest("button[data-cart-action]");
+  if (!button) return;
+  const item = carrito.find(product => product.id === button.dataset.productId);
+  if (!item) return;
+
+  if (button.dataset.cartAction === "increase") item.cantidad += 1;
+  if (button.dataset.cartAction === "decrease") item.cantidad -= 1;
+  if (button.dataset.cartAction === "remove" || item.cantidad <= 0) {
+    carrito = carrito.filter(product => product.id !== item.id);
+  }
+  guardarCarrito();
+  renderizarCarrito();
+  cartStatusElement.textContent = "Carrito actualizado.";
+});
+
+clearCartButton.addEventListener("click", () => {
+  carrito = [];
+  guardarCarrito();
+  renderizarCarrito();
+  cartStatusElement.textContent = "Se vació el carrito.";
+});
+
+renderizarCarrito();
 
 const categoriasAPI = {
   "womens-dresses": "vestidos",
@@ -69,8 +198,8 @@ function crearTarjetaProducto(producto) {
   buyButton.className = "buy-btn";
   buyButton.type = "button";
   buyButton.textContent = "Comprar";
-  buyButton.disabled = true;
-  buyButton.title = "Funcionalidad de compra pendiente de implementación";
+  buyButton.disabled = false;
+  buyButton.addEventListener("click", () => agregarAlCarrito(producto));
 
   content.append(category, title, description, price, buyButton);
   card.append(imageContainer, content);
